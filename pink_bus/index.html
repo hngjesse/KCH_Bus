@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>KCH Bus - Pink Bus</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Pink Bus Checker</h1>
+        <p>Kuching Public Transportation</p>
+    </header>
+
+    <main>
+
+        <section class="bus-info">
+            <h2>Pink Bus Information</h2>
+            <p>Check Pink Bus routes and service information.</p>
+        </section>
+
+        <section class="search-section">
+            <h2>Find Your Route</h2>
+
+            <input
+                type="text"
+                id="routeSearch"
+                placeholder="Enter route or destination..."
+            >
+
+            <button onclick="searchRoute()">
+                Search
+            </button>
+        </section>
+
+        <section>
+            <h2>Available Routes</h2>
+            <div id="routeResults"></div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>KCH Bus Checker | Pink Bus</p>
+        <a href="../index.html">Back to Main Page</a>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
