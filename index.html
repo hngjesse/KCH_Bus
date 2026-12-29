@@ -9,6 +9,11 @@
     <title>Bus Checker</title>
 
     <link rel="stylesheet" href="style.css">
+
+     <!-- Leaflet Map CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
 </head>
 
 <body>
@@ -54,9 +59,21 @@
 
         </section>
 
+         <!-- NEW: BUS ROUTE MAP -->
+        <section class="map-section">
+            <h2>KCH_Bus Route Map</h2>
+            <p>Explore bus stops and arrival times.</p>
+
+            <div id="map"></div>
+        </section>
+
+
     </main>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
     <script src="script.js"></script>
+    <script src="map.js"></script>
 
 </body>
 </html>

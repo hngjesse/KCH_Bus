@@ -73,19 +73,4 @@ function searchBus() {
         </div>
     `).join("");
 
-
-    // Search function// Search function
-    // Search function// Search function
-    // Search function// Search function
-
-    // Search function// Search function
-    // Search function// Search function
-    // Search function// Search function
-
-    // Search function// Search function
-    // Search function// Search function
-    // Search function// Search function
-
-   // hahahhahahahahhaha/
-    //hahahhahahahahhaha/
 }
