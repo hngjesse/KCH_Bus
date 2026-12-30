@@ -1,3 +1,4 @@
+
 /* ========================================
    1. GENERAL PAGE STYLING
 ======================================== */
@@ -49,7 +50,86 @@ h2 {
 
 
 /* ========================================
-   2. BUS SELECTION
+   2. LOCATION SEARCH
+======================================== */
+
+.location-search-container {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#locationSearch {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+#locationSearchButton,
+.select-route-button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    background-color: #e83e8c;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#locationSearchButton:hover,
+.select-route-button:hover {
+    background-color: #c92773;
+}
+
+#locationSearchButton:disabled {
+    background-color: #aaa;
+    cursor: not-allowed;
+}
+
+#locationSearchStatus {
+    color: #666;
+    font-size: 14px;
+}
+
+.location-result-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.location-result-card {
+    padding: 15px;
+    background-color: #fff5f9;
+    border: 1px solid #f5c2d7;
+    border-radius: 8px;
+}
+
+.location-result-card h3 {
+    margin: 0 0 10px;
+    color: #d63384;
+}
+
+.location-result-card p {
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+.checkpoint-number {
+    color: #777;
+}
+
+.select-route-button {
+    width: 100%;
+    margin-top: 10px;
+}
+
+
+/* ========================================
+   3. BUS SELECTION
 ======================================== */
 
 .selection-container {
@@ -90,7 +170,7 @@ select:disabled {
 
 
 /* ========================================
-   3. ROUTE OVERVIEW
+   4. ROUTE OVERVIEW
 ======================================== */
 
 #routeOverview {
@@ -154,7 +234,7 @@ select:disabled {
 
 
 /* ========================================
-   4. CHECKPOINT LIST
+   5. CHECKPOINT LIST
 ======================================== */
 
 .checkpoint-list {
@@ -192,7 +272,7 @@ select:disabled {
 
 
 /* ========================================
-   5. DEPARTURE TIMES
+   6. DEPARTURE TIMES
 ======================================== */
 
 .inline-departures {
@@ -227,7 +307,7 @@ select:disabled {
 
 
 /* ========================================
-   6. MESSAGES
+   7. MESSAGES
 ======================================== */
 
 .placeholder {
@@ -242,7 +322,7 @@ select:disabled {
 
 
 /* ========================================
-   7. FOOTER
+   8. FOOTER
 ======================================== */
 
 footer {
@@ -264,7 +344,7 @@ footer a:hover {
 
 
 /* ========================================
-   8. MOBILE RESPONSIVENESS
+   9. MOBILE RESPONSIVENESS
 ======================================== */
 
 @media (max-width: 600px) {
@@ -279,6 +359,14 @@ footer a:hover {
 
     #routeOverview {
         grid-template-columns: 1fr;
+    }
+
+    .location-search-container {
+        flex-direction: column;
+    }
+
+    #locationSearchButton {
+        width: 100%;
     }
 
 }

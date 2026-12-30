@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -26,6 +27,45 @@
             </p>
         </section>
 
+        <!-- LOCATION SEARCH -->
+
+        <section class="location-search-section">
+
+            <h2>Find a Bus by Location</h2>
+
+            <p>
+                Search for a checkpoint to find which bus routes serve that location.
+            </p>
+
+            <div class="location-search-container">
+
+                <input
+                    type="search"
+                    id="locationSearch"
+                    placeholder="Enter a location, e.g. Kfc Satok"
+                    autocomplete="off"
+                >
+
+                <button id="locationSearchButton">
+                    Search
+                </button>
+
+            </div>
+
+            <p id="locationSearchStatus"></p>
+
+            <div id="locationSearchResults">
+
+                <p class="placeholder">
+                    Search for a location to find available bus routes.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- MANUAL BUS SELECTION -->
+
         <section class="search-section">
 
             <h2>Select Your Bus</h2>
@@ -34,6 +74,7 @@
 
                 <div class="selection-group">
                     <label for="routeSelect">Bus Route</label>
+
                     <select id="routeSelect">
                         <option value="">Select a route</option>
                     </select>
@@ -41,6 +82,7 @@
 
                 <div class="selection-group">
                     <label for="directionSelect">Direction</label>
+
                     <select id="directionSelect" disabled>
                         <option value="">Select direction</option>
                     </select>
@@ -54,7 +96,7 @@
 
         </section>
 
-        <!-- NEW: ROUTE OVERVIEW -->
+        <!-- ROUTE OVERVIEW -->
 
         <section class="overview-section">
 
@@ -74,6 +116,8 @@
 
         </section>
 
+        <!-- CHECKPOINT LIST -->
+
         <section class="route-section">
 
             <h2>Available Checkpoints</h2>
@@ -81,9 +125,11 @@
             <p>Select a checkpoint to view its departure times.</p>
 
             <div id="routeResults">
+
                 <p class="placeholder">
                     Your bus checkpoints will appear here.
                 </p>
+
             </div>
 
         </section>

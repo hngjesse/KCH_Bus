@@ -1,9 +1,7 @@
+
 // ========================================
 // 1. AVAILABLE BUS DATASETS
 // ========================================
-
-// Each entry represents one CSV file.
-// The route and direction determine its filename.
 
 const busDatasets = [
     ["Q01", "A"],
@@ -47,33 +45,40 @@ const routeOverview = document.getElementById("routeOverview");
 
 const statusMessage = document.getElementById("statusMessage");
 
+const locationSearch = document.getElementById("locationSearch");
+const locationSearchButton =
+    document.getElementById("locationSearchButton");
+
+const locationSearchStatus =
+    document.getElementById("locationSearchStatus");
+
+const locationSearchResults =
+    document.getElementById("locationSearchResults");
+
 
 // ========================================
 // 3. STORE CURRENT BUS DATA
 // ========================================
 
-// This variable stores the CSV data currently loaded.
-
 let currentBusData = [];
-
-// These counters prevent older requests from
-// overwriting newer selections.
 
 let csvRequestId = 0;
 let overviewRequestId = 0;
+let locationSearchRequestId = 0;
+
+// Cache CSV files after loading them.
+// This avoids downloading the same file repeatedly.
+
+const busDataCache = new Map();
 
 
 // ========================================
 // 4. INITIALISE ROUTE DROPDOWN
 // ========================================
 
-// Get all unique route names.
-
 const routes = [...new Set(
     busDatasets.map(dataset => dataset[0])
 )];
-
-// Add routes to the dropdown.
 
 routes.forEach(route => {
 
@@ -88,7 +93,7 @@ routes.forEach(route => {
 
 
 // ========================================
-// 5. HELPER: PARSE CSV DATA
+// 5. PARSE CSV DATA
 // ========================================
 
 function parseBusCSV(csvText) {
@@ -105,60 +110,387 @@ function parseBusCSV(csvText) {
     }
 
     return parsedData.data.filter(row => {
+
         return Object.values(row).some(value => value !== "");
+
     });
 
 }
 
 
 // ========================================
-// 6. LOAD ROUTE OVERVIEW
+// 6. LOAD CSV DATA WITH CACHE
+// ========================================
+
+async function loadBusDataset(route, direction) {
+
+    const key = `${route}_${direction}`;
+
+    // If the CSV has already been requested,
+    // return the existing cached request or data.
+
+    if (busDataCache.has(key)) {
+        return busDataCache.get(key);
+    }
+
+    const filename = `${route}_bus_${direction}.csv`;
+
+    const filepath = `../data_set/${filename}`;
+
+    const request = (async () => {
+
+        const response = await fetch(filepath);
+
+        if (!response.ok) {
+            throw new Error(`Could not load ${filename}.`);
+        }
+
+        const csvText = await response.text();
+
+        const data = parseBusCSV(csvText);
+
+        if (data.length === 0) {
+            throw new Error(`${filename} contains no bus data.`);
+        }
+
+        return data;
+
+    })();
+
+    busDataCache.set(key, request);
+
+    try {
+
+        return await request;
+
+    } catch (error) {
+
+        // Remove failed requests from the cache
+        // so that they can be retried later.
+
+        busDataCache.delete(key);
+
+        throw error;
+
+    }
+
+}
+
+
+// ========================================
+// 7. SEARCH LOCATION ACROSS ALL CSV FILES
+// ========================================
+
+async function searchLocation() {
+
+    const query = locationSearch.value.trim();
+
+    if (!query) {
+
+        locationSearchStatus.textContent =
+            "Please enter a checkpoint name.";
+
+        locationSearchResults.innerHTML = "";
+
+        return;
+
+    }
+
+    // Identify this particular search.
+
+    const requestId = ++locationSearchRequestId;
+
+    locationSearchButton.disabled = true;
+
+    locationSearchStatus.textContent =
+        "Searching all bus routes...";
+
+    locationSearchResults.innerHTML = "";
+
+    try {
+
+        // Load every available CSV file.
+
+        const searchResults = await Promise.all(
+
+            busDatasets.map(async dataset => {
+
+                const route = dataset[0];
+                const direction = dataset[1];
+
+                try {
+
+                    const busData =
+                        await loadBusDataset(route, direction);
+
+                    // Search the Station column.
+
+                    const matches = busData
+                        .map((row, index) => {
+
+                            return {
+                                station: row.Station,
+                                checkpointNumber: index + 1,
+                                route: route,
+                                direction: direction
+                            };
+
+                        })
+                        .filter(item => {
+
+                            if (!item.station) {
+                                return false;
+                            }
+
+                            return item.station
+                                .toLowerCase()
+                                .includes(query.toLowerCase());
+
+                        });
+
+                    return {
+                        matches: matches,
+                        error: null
+                    };
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    return {
+                        matches: [],
+                        error: error.message
+                    };
+
+                }
+
+            })
+
+        );
+
+        // Ignore an older search if a newer one exists.
+
+        if (requestId !== locationSearchRequestId) {
+            return;
+        }
+
+        // Combine all matching locations.
+
+        const matches = searchResults.flatMap(result => {
+            return result.matches;
+        });
+
+        displayLocationSearchResults(matches);
+
+        const failedFiles = searchResults.filter(result => {
+            return result.error !== null;
+        }).length;
+
+        if (matches.length === 0) {
+
+            locationSearchStatus.textContent =
+                `No bus checkpoints found matching "${query}".`;
+
+        } else {
+
+            locationSearchStatus.textContent =
+                `Found ${matches.length} matching checkpoint(s).`;
+
+        }
+
+        if (failedFiles > 0) {
+
+            locationSearchStatus.textContent +=
+                ` Warning: ${failedFiles} dataset(s) could not be loaded.`;
+
+        }
+
+    } catch (error) {
+
+        if (requestId !== locationSearchRequestId) {
+            return;
+        }
+
+        console.error(error);
+
+        locationSearchStatus.textContent =
+            "An error occurred while searching for the location.";
+
+    } finally {
+
+        if (requestId === locationSearchRequestId) {
+            locationSearchButton.disabled = false;
+        }
+
+    }
+
+}
+
+
+// ========================================
+// 8. DISPLAY LOCATION SEARCH RESULTS
+// ========================================
+
+function displayLocationSearchResults(matches) {
+
+    locationSearchResults.innerHTML = "";
+
+    if (matches.length === 0) {
+
+        locationSearchResults.innerHTML =
+            '<p class="placeholder">No matching bus routes found.</p>';
+
+        return;
+
+    }
+
+    // Create result list.
+
+    const resultList = document.createElement("div");
+
+    resultList.className = "location-result-list";
+
+    matches.forEach(match => {
+
+        const card = document.createElement("div");
+
+        card.className = "location-result-card";
+
+        // Location name.
+
+        const stationName = document.createElement("h3");
+
+        stationName.textContent = match.station;
+
+        // Route information.
+
+        const routeInformation = document.createElement("p");
+
+        routeInformation.textContent =
+            `Route ${match.route} | Direction ${match.direction}`;
+
+        if (match.direction === "L") {
+            routeInformation.textContent =
+                `Route ${match.route} | Loop route`;
+        }
+
+        // Checkpoint number.
+
+        const checkpointInformation = document.createElement("p");
+
+        checkpointInformation.className = "checkpoint-number";
+
+        checkpointInformation.textContent =
+            `Checkpoint ${match.checkpointNumber}`;
+
+        // Select route button.
+
+        const selectButton = document.createElement("button");
+
+        selectButton.className = "select-route-button";
+
+        selectButton.textContent = "View Bus Schedule";
+
+        selectButton.addEventListener("click", () => {
+
+            selectBusRoute(match);
+
+        });
+
+        card.appendChild(stationName);
+        card.appendChild(routeInformation);
+        card.appendChild(checkpointInformation);
+        card.appendChild(selectButton);
+
+        resultList.appendChild(card);
+
+    });
+
+    locationSearchResults.appendChild(resultList);
+
+}
+
+
+// ========================================
+// 9. SELECT BUS ROUTE FROM SEARCH RESULT
+// ========================================
+
+function selectBusRoute(match) {
+
+    // Select the matching bus route.
+
+    routeSelect.value = match.route;
+
+    // Trigger the existing route selection function.
+    // This will populate the direction dropdown.
+
+    routeSelect.dispatchEvent(
+        new Event("change")
+    );
+
+    // Select the matching direction.
+
+    directionSelect.value = match.direction;
+
+    // Trigger the existing direction selection function.
+    // This will load the checkpoint list.
+
+    directionSelect.dispatchEvent(
+        new Event("change")
+    );
+
+    // Scroll to the bus checkpoint section.
+
+    document.querySelector(".route-section").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+}
+
+
+// ========================================
+// 10. SEARCH BUTTON EVENTS
+// ========================================
+
+locationSearchButton.addEventListener("click", searchLocation);
+
+// Allow the user to press Enter to search.
+
+locationSearch.addEventListener("keydown", event => {
+
+    if (event.key === "Enter") {
+
+        searchLocation();
+
+    }
+
+});
+
+
+// ========================================
+// 11. LOAD ROUTE OVERVIEW
 // ========================================
 
 async function loadRouteOverview(route) {
 
-    // Identify this particular overview request.
-
     const requestId = ++overviewRequestId;
 
-    // Clear previous overview.
-
-    routeOverview.innerHTML = "";
+    routeOverview.innerHTML =
+        '<p class="placeholder">Loading route information...</p>';
 
     const directions = busDatasets
         .filter(dataset => dataset[0] === route)
         .map(dataset => dataset[1]);
 
-    routeOverview.innerHTML =
-        '<p class="placeholder">Loading route information...</p>';
-
-    // Load all direction CSV files for this route.
-
     const routeInformation = await Promise.all(
 
         directions.map(async direction => {
 
-            const filename = `${route}_bus_${direction}.csv`;
-
-            const filepath = `../data_set/${filename}`;
-
             try {
 
-                const response = await fetch(filepath);
-
-                if (!response.ok) {
-                    throw new Error(`Could not load ${filename}`);
-                }
-
-                const csvText = await response.text();
-
-                const busData = parseBusCSV(csvText);
-
-                if (busData.length === 0) {
-                    throw new Error("No bus data found.");
-                }
-
-                // Extract station names.
+                const busData =
+                    await loadBusDataset(route, direction);
 
                 const stations = busData
                     .map(row => row.Station)
@@ -177,8 +509,6 @@ async function loadRouteOverview(route) {
 
             } catch (error) {
 
-                console.error(error);
-
                 return {
                     direction: direction,
                     error: error.message
@@ -190,13 +520,9 @@ async function loadRouteOverview(route) {
 
     );
 
-    // Ignore outdated requests.
-
     if (requestId !== overviewRequestId) {
         return;
     }
-
-    // Display route overview.
 
     routeOverview.innerHTML = "";
 
@@ -217,9 +543,9 @@ async function loadRouteOverview(route) {
 
         }
 
-        const card = createOverviewCard(info);
-
-        routeOverview.appendChild(card);
+        routeOverview.appendChild(
+            createOverviewCard(info)
+        );
 
     });
 
@@ -227,7 +553,7 @@ async function loadRouteOverview(route) {
 
 
 // ========================================
-// 7. CREATE ROUTE OVERVIEW CARD
+// 12. CREATE ROUTE OVERVIEW CARD
 // ========================================
 
 function createOverviewCard(info) {
@@ -235,8 +561,6 @@ function createOverviewCard(info) {
     const card = document.createElement("div");
 
     card.className = "overview-card";
-
-    // Direction label.
 
     const directionLabel = document.createElement("h3");
 
@@ -247,7 +571,7 @@ function createOverviewCard(info) {
 
     card.appendChild(directionLabel);
 
-    // Starting checkpoint.
+    // First checkpoint.
 
     const start = document.createElement("div");
 
@@ -267,13 +591,14 @@ function createOverviewCard(info) {
 
     card.appendChild(start);
 
-    // Arrow or loop indicator.
+    // Direction indicator.
 
     const indicator = document.createElement("div");
 
     if (info.direction === "L") {
 
-        indicator.className = "route-indicator loop-indicator";
+        indicator.className =
+            "route-indicator loop-indicator";
 
         indicator.textContent = "↻ Loop";
 
@@ -313,26 +638,20 @@ function createOverviewCard(info) {
 
 
 // ========================================
-// 8. UPDATE DIRECTION DROPDOWN
+// 13. UPDATE DIRECTION DROPDOWN
 // ========================================
 
 routeSelect.addEventListener("change", () => {
 
     const selectedRoute = routeSelect.value;
 
-    // Invalidate any previous pending requests.
-
     csvRequestId++;
     overviewRequestId++;
-
-    // Reset direction dropdown.
 
     directionSelect.innerHTML =
         '<option value="">Select direction</option>';
 
     directionSelect.disabled = true;
-
-    // Reset previous bus information.
 
     currentBusData = [];
 
@@ -344,19 +663,16 @@ routeSelect.addEventListener("change", () => {
 
     if (!selectedRoute) {
 
-        statusMessage.textContent = "Please select a bus route.";
+        statusMessage.textContent =
+            "Please select a bus route.";
 
         return;
 
     }
 
-    // Find available directions for this route.
-
     const directions = busDatasets
         .filter(dataset => dataset[0] === selectedRoute)
         .map(dataset => dataset[1]);
-
-    // Add available directions.
 
     directions.forEach(direction => {
 
@@ -378,15 +694,13 @@ routeSelect.addEventListener("change", () => {
     statusMessage.textContent =
         `Route ${selectedRoute} selected. Please choose a direction.`;
 
-    // Load the route overview automatically.
-
     loadRouteOverview(selectedRoute);
 
 });
 
 
 // ========================================
-// 9. LOAD CSV FILE
+// 14. LOAD SELECTED BUS CSV
 // ========================================
 
 directionSelect.addEventListener("change", async () => {
@@ -398,17 +712,10 @@ directionSelect.addEventListener("change", async () => {
         return;
     }
 
-    // Identify this particular CSV request.
-
     const requestId = ++csvRequestId;
 
-    // Construct the CSV filename.
-
-    const filename = `${route}_bus_${direction}.csv`;
-
-    const filepath = `../data_set/${filename}`;
-
-    statusMessage.textContent = `Loading ${filename}...`;
+    statusMessage.textContent =
+        `Loading ${route}_bus_${direction}.csv...`;
 
     routeResults.innerHTML = "";
 
@@ -416,32 +723,14 @@ directionSelect.addEventListener("change", async () => {
 
     try {
 
-        const response = await fetch(filepath);
-
-        if (!response.ok) {
-            throw new Error(`Could not load ${filename}.`);
-        }
-
-        const csvText = await response.text();
-
-        // Convert CSV text into JavaScript objects.
-
-        const parsedData = parseBusCSV(csvText);
-
-        // Ignore an older request if the user has
-        // already selected another direction.
+        const busData =
+            await loadBusDataset(route, direction);
 
         if (requestId !== csvRequestId) {
             return;
         }
 
-        currentBusData = parsedData;
-
-        if (currentBusData.length === 0) {
-            throw new Error("The CSV file contains no bus data.");
-        }
-
-        // Display checkpoints.
+        currentBusData = busData;
 
         displayCheckpoints();
 
@@ -467,7 +756,7 @@ directionSelect.addEventListener("change", async () => {
 
 
 // ========================================
-// 10. DISPLAY CHECKPOINTS
+// 15. DISPLAY CHECKPOINTS
 // ========================================
 
 function displayCheckpoints() {
@@ -486,21 +775,16 @@ function displayCheckpoints() {
             return;
         }
 
-        // Create a container for each checkpoint.
-
         const checkpoint = document.createElement("div");
 
         checkpoint.className = "checkpoint";
-
-        // Create the location button.
 
         const button = document.createElement("button");
 
         button.className = "checkpoint-button";
 
-        button.textContent = `${index + 1}. ${stationName}`;
-
-        // Create a container for departure times.
+        button.textContent =
+            `${index + 1}. ${stationName}`;
 
         const departureContainer = document.createElement("div");
 
@@ -508,19 +792,21 @@ function displayCheckpoints() {
 
         departureContainer.style.display = "none";
 
-        // Clicking the location button.
-
         button.addEventListener("click", () => {
 
-            // Close all other checkpoints.
+            // Close other checkpoints.
 
             document.querySelectorAll(".inline-departures")
-                .forEach(item => item.style.display = "none");
+                .forEach(item => {
+                    item.style.display = "none";
+                });
 
             document.querySelectorAll(".checkpoint-button")
-                .forEach(item => item.classList.remove("active"));
+                .forEach(item => {
+                    item.classList.remove("active");
+                });
 
-            // Toggle the selected checkpoint.
+            // Toggle selected checkpoint.
 
             const isClosed =
                 departureContainer.style.display === "none";
@@ -543,8 +829,6 @@ function displayCheckpoints() {
 
         });
 
-        // Put the button and departure container together.
-
         checkpoint.appendChild(button);
 
         checkpoint.appendChild(departureContainer);
@@ -559,18 +843,18 @@ function displayCheckpoints() {
 
 
 // ========================================
-// 11. DISPLAY DEPARTURE TIMES
+// 16. DISPLAY DEPARTURE TIMES
 // ========================================
 
 function displayDepartures(row, container) {
 
     container.innerHTML = "";
 
-    // Extract all departure times from this CSV row.
-
     const departures = Object.entries(row)
         .filter(([key, value]) => {
+
             return key.startsWith("Departure") && value;
+
         })
         .map(([key, value]) => value);
 
@@ -582,8 +866,6 @@ function displayDepartures(row, container) {
         return;
 
     }
-
-    // Create departure-time grid.
 
     const departureList = document.createElement("div");
 
