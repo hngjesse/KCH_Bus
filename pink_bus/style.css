@@ -1,3 +1,6 @@
+/* ========================================
+   1. GENERAL PAGE STYLING
+======================================== */
 
 * {
     box-sizing: border-box;
@@ -44,6 +47,11 @@ h2 {
     color: #d63384;
 }
 
+
+/* ========================================
+   2. BUS SELECTION
+======================================== */
+
 .selection-container {
     display: flex;
     gap: 20px;
@@ -80,11 +88,84 @@ select:disabled {
     color: #666;
 }
 
+
+/* ========================================
+   3. ROUTE OVERVIEW
+======================================== */
+
+#routeOverview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.overview-card {
+    padding: 18px;
+    border: 1px solid #f5c2d7;
+    border-radius: 10px;
+    background-color: #fff5f9;
+}
+
+.overview-card h3 {
+    margin: 0 0 18px;
+    color: #d63384;
+    text-align: center;
+    font-size: 18px;
+}
+
+.overview-stop {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px;
+    background-color: white;
+    border-radius: 7px;
+    border: 1px solid #f5d5e3;
+}
+
+.stop-label {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    color: #888;
+}
+
+.overview-stop strong {
+    font-size: 14px;
+    line-height: 1.4;
+    color: #333;
+}
+
+.route-indicator {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    color: #d63384;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.loop-indicator {
+    font-size: 18px;
+    color: #198754;
+}
+
+
+/* ========================================
+   4. CHECKPOINT LIST
+======================================== */
+
 .checkpoint-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin-top: 15px;
+}
+
+.checkpoint {
+    margin-bottom: 10px;
 }
 
 .checkpoint-button {
@@ -109,6 +190,24 @@ select:disabled {
     border-color: #e83e8c;
 }
 
+
+/* ========================================
+   5. DEPARTURE TIMES
+======================================== */
+
+.inline-departures {
+    padding: 12px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+    background-color: #fff5f9;
+    border-radius: 8px;
+    border: 1px solid #f5c2d7;
+}
+
+.inline-departures .departure-list {
+    margin-top: 0;
+}
+
 .departure-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -126,6 +225,11 @@ select:disabled {
     color: #b42368;
 }
 
+
+/* ========================================
+   6. MESSAGES
+======================================== */
+
 .placeholder {
     color: #888;
     font-style: italic;
@@ -135,6 +239,11 @@ select:disabled {
     color: #c62828;
     font-weight: bold;
 }
+
+
+/* ========================================
+   7. FOOTER
+======================================== */
 
 footer {
     margin-top: 40px;
@@ -153,7 +262,13 @@ footer a:hover {
     text-decoration: underline;
 }
 
+
+/* ========================================
+   8. MOBILE RESPONSIVENESS
+======================================== */
+
 @media (max-width: 600px) {
+
     main {
         width: 95%;
     }
@@ -161,25 +276,9 @@ footer a:hover {
     section {
         padding: 15px;
     }
-}
 
-.checkpoint {
-    margin-bottom: 10px;
-}
+    #routeOverview {
+        grid-template-columns: 1fr;
+    }
 
-.inline-departures {
-    padding: 12px;
-    margin-top: 5px;
-    margin-bottom: 10px;
-    background-color: #fff5f9;
-    border-radius: 8px;
-    border: 1px solid #f5c2d7;
-}
-
-.checkpoint-button {
-    width: 100%;
-}
-
-.inline-departures .departure-list {
-    margin-top: 0;
 }

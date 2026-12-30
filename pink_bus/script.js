@@ -1,4 +1,3 @@
-
 // ========================================
 // 1. AVAILABLE BUS DATASETS
 // ========================================
@@ -44,6 +43,7 @@ const routeSelect = document.getElementById("routeSelect");
 const directionSelect = document.getElementById("directionSelect");
 
 const routeResults = document.getElementById("routeResults");
+const routeOverview = document.getElementById("routeOverview");
 
 const statusMessage = document.getElementById("statusMessage");
 
@@ -55,6 +55,12 @@ const statusMessage = document.getElementById("statusMessage");
 // This variable stores the CSV data currently loaded.
 
 let currentBusData = [];
+
+// These counters prevent older requests from
+// overwriting newer selections.
+
+let csvRequestId = 0;
+let overviewRequestId = 0;
 
 
 // ========================================
@@ -82,12 +88,242 @@ routes.forEach(route => {
 
 
 // ========================================
-// 5. UPDATE DIRECTION DROPDOWN
+// 5. HELPER: PARSE CSV DATA
+// ========================================
+
+function parseBusCSV(csvText) {
+
+    const parsedData = Papa.parse(csvText, {
+        header: true,
+        skipEmptyLines: true,
+        transformHeader: header => header.trim(),
+        transform: value => value.trim()
+    });
+
+    if (parsedData.errors.length > 0) {
+        console.warn("CSV parsing warnings:", parsedData.errors);
+    }
+
+    return parsedData.data.filter(row => {
+        return Object.values(row).some(value => value !== "");
+    });
+
+}
+
+
+// ========================================
+// 6. LOAD ROUTE OVERVIEW
+// ========================================
+
+async function loadRouteOverview(route) {
+
+    // Identify this particular overview request.
+
+    const requestId = ++overviewRequestId;
+
+    // Clear previous overview.
+
+    routeOverview.innerHTML = "";
+
+    const directions = busDatasets
+        .filter(dataset => dataset[0] === route)
+        .map(dataset => dataset[1]);
+
+    routeOverview.innerHTML =
+        '<p class="placeholder">Loading route information...</p>';
+
+    // Load all direction CSV files for this route.
+
+    const routeInformation = await Promise.all(
+
+        directions.map(async direction => {
+
+            const filename = `${route}_bus_${direction}.csv`;
+
+            const filepath = `../data_set/${filename}`;
+
+            try {
+
+                const response = await fetch(filepath);
+
+                if (!response.ok) {
+                    throw new Error(`Could not load ${filename}`);
+                }
+
+                const csvText = await response.text();
+
+                const busData = parseBusCSV(csvText);
+
+                if (busData.length === 0) {
+                    throw new Error("No bus data found.");
+                }
+
+                // Extract station names.
+
+                const stations = busData
+                    .map(row => row.Station)
+                    .filter(station => station);
+
+                if (stations.length === 0) {
+                    throw new Error("No checkpoints found.");
+                }
+
+                return {
+                    direction: direction,
+                    firstStation: stations[0],
+                    lastStation: stations[stations.length - 1],
+                    error: null
+                };
+
+            } catch (error) {
+
+                console.error(error);
+
+                return {
+                    direction: direction,
+                    error: error.message
+                };
+
+            }
+
+        })
+
+    );
+
+    // Ignore outdated requests.
+
+    if (requestId !== overviewRequestId) {
+        return;
+    }
+
+    // Display route overview.
+
+    routeOverview.innerHTML = "";
+
+    routeInformation.forEach(info => {
+
+        if (info.error) {
+
+            const errorCard = document.createElement("div");
+
+            errorCard.className = "overview-card";
+
+            errorCard.textContent =
+                `Direction ${info.direction}: Unable to load route information.`;
+
+            routeOverview.appendChild(errorCard);
+
+            return;
+
+        }
+
+        const card = createOverviewCard(info);
+
+        routeOverview.appendChild(card);
+
+    });
+
+}
+
+
+// ========================================
+// 7. CREATE ROUTE OVERVIEW CARD
+// ========================================
+
+function createOverviewCard(info) {
+
+    const card = document.createElement("div");
+
+    card.className = "overview-card";
+
+    // Direction label.
+
+    const directionLabel = document.createElement("h3");
+
+    directionLabel.textContent =
+        info.direction === "L"
+            ? "Loop Route"
+            : `Direction ${info.direction}`;
+
+    card.appendChild(directionLabel);
+
+    // Starting checkpoint.
+
+    const start = document.createElement("div");
+
+    start.className = "overview-stop";
+
+    const startLabel = document.createElement("span");
+
+    startLabel.className = "stop-label";
+    startLabel.textContent = "FIRST CHECKPOINT";
+
+    const startName = document.createElement("strong");
+
+    startName.textContent = info.firstStation;
+
+    start.appendChild(startLabel);
+    start.appendChild(startName);
+
+    card.appendChild(start);
+
+    // Arrow or loop indicator.
+
+    const indicator = document.createElement("div");
+
+    if (info.direction === "L") {
+
+        indicator.className = "route-indicator loop-indicator";
+
+        indicator.textContent = "↻ Loop";
+
+    } else {
+
+        indicator.className = "route-indicator";
+
+        indicator.textContent = "↓";
+
+    }
+
+    card.appendChild(indicator);
+
+    // Last checkpoint.
+
+    const end = document.createElement("div");
+
+    end.className = "overview-stop";
+
+    const endLabel = document.createElement("span");
+
+    endLabel.className = "stop-label";
+    endLabel.textContent = "LAST CHECKPOINT";
+
+    const endName = document.createElement("strong");
+
+    endName.textContent = info.lastStation;
+
+    end.appendChild(endLabel);
+    end.appendChild(endName);
+
+    card.appendChild(end);
+
+    return card;
+
+}
+
+
+// ========================================
+// 8. UPDATE DIRECTION DROPDOWN
 // ========================================
 
 routeSelect.addEventListener("change", () => {
 
     const selectedRoute = routeSelect.value;
+
+    // Invalidate any previous pending requests.
+
+    csvRequestId++;
+    overviewRequestId++;
 
     // Reset direction dropdown.
 
@@ -100,11 +336,16 @@ routeSelect.addEventListener("change", () => {
 
     currentBusData = [];
 
-    routeResults.innerHTML = "";
+    routeResults.innerHTML =
+        '<p class="placeholder">Your bus checkpoints will appear here.</p>';
+
+    routeOverview.innerHTML =
+        '<p class="placeholder">Select a bus route to view its direction.</p>';
 
     if (!selectedRoute) {
 
         statusMessage.textContent = "Please select a bus route.";
+
         return;
 
     }
@@ -122,7 +363,11 @@ routeSelect.addEventListener("change", () => {
         const option = document.createElement("option");
 
         option.value = direction;
-        option.textContent = direction;
+
+        option.textContent =
+            direction === "L"
+                ? "L - Loop"
+                : `Direction ${direction}`;
 
         directionSelect.appendChild(option);
 
@@ -133,11 +378,15 @@ routeSelect.addEventListener("change", () => {
     statusMessage.textContent =
         `Route ${selectedRoute} selected. Please choose a direction.`;
 
+    // Load the route overview automatically.
+
+    loadRouteOverview(selectedRoute);
+
 });
 
 
 // ========================================
-// 6. LOAD CSV FILE
+// 9. LOAD CSV FILE
 // ========================================
 
 directionSelect.addEventListener("change", async () => {
@@ -149,6 +398,10 @@ directionSelect.addEventListener("change", async () => {
         return;
     }
 
+    // Identify this particular CSV request.
+
+    const requestId = ++csvRequestId;
+
     // Construct the CSV filename.
 
     const filename = `${route}_bus_${direction}.csv`;
@@ -158,6 +411,8 @@ directionSelect.addEventListener("change", async () => {
     statusMessage.textContent = `Loading ${filename}...`;
 
     routeResults.innerHTML = "";
+
+    currentBusData = [];
 
     try {
 
@@ -171,20 +426,16 @@ directionSelect.addEventListener("change", async () => {
 
         // Convert CSV text into JavaScript objects.
 
-        const parsedData = Papa.parse(csvText, {
-            header: true,
-            skipEmptyLines: true,
-            transformHeader: header => header.trim(),
-            transform: value => value.trim()
-        });
+        const parsedData = parseBusCSV(csvText);
 
-        if (parsedData.errors.length > 0) {
-            console.warn("CSV parsing warnings:", parsedData.errors);
+        // Ignore an older request if the user has
+        // already selected another direction.
+
+        if (requestId !== csvRequestId) {
+            return;
         }
 
-        currentBusData = parsedData.data.filter(row => {
-            return Object.values(row).some(value => value !== "");
-        });
+        currentBusData = parsedData;
 
         if (currentBusData.length === 0) {
             throw new Error("The CSV file contains no bus data.");
@@ -199,6 +450,10 @@ directionSelect.addEventListener("change", async () => {
 
     } catch (error) {
 
+        if (requestId !== csvRequestId) {
+            return;
+        }
+
         console.error(error);
 
         statusMessage.textContent = error.message;
@@ -210,8 +465,9 @@ directionSelect.addEventListener("change", async () => {
 
 });
 
+
 // ========================================
-// 7. DISPLAY CHECKPOINTS
+// 10. DISPLAY CHECKPOINTS
 // ========================================
 
 function displayCheckpoints() {
@@ -266,7 +522,8 @@ function displayCheckpoints() {
 
             // Toggle the selected checkpoint.
 
-            const isClosed = departureContainer.style.display === "none";
+            const isClosed =
+                departureContainer.style.display === "none";
 
             if (isClosed) {
 
@@ -300,8 +557,9 @@ function displayCheckpoints() {
 
 }
 
+
 // ========================================
-// 8. DISPLAY DEPARTURE TIMES
+// 11. DISPLAY DEPARTURE TIMES
 // ========================================
 
 function displayDepartures(row, container) {
