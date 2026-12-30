@@ -4,8 +4,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>KCH Bus - Pink Bus</title>
 
@@ -23,26 +22,51 @@
 
         <section class="bus-info">
             <h2>Pink Bus Information</h2>
-            <p>Check Pink Bus routes and service information.</p>
+            <p>
+                Check Pink Bus routes, checkpoints and departure times.
+            </p>
         </section>
 
         <section class="search-section">
-            <h2>Find Your Route</h2>
 
-            <input
-                type="text"
-                id="routeSearch"
-                placeholder="Enter route or destination..."
-            >
+            <h2>Select Your Bus</h2>
 
-            <button onclick="searchRoute()">
-                Search
-            </button>
+            <div class="selection-container">
+
+                <div class="selection-group">
+                    <label for="routeSelect">Bus Route</label>
+                    <select id="routeSelect">
+                        <option value="">Select a route</option>
+                    </select>
+                </div>
+
+                <div class="selection-group">
+                    <label for="directionSelect">Direction</label>
+                    <select id="directionSelect" disabled>
+                        <option value="">Select direction</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <p id="statusMessage">
+                Please select a bus route.
+            </p>
+
         </section>
 
-        <section>
-            <h2>Available Routes</h2>
-            <div id="routeResults"></div>
+        <section class="route-section">
+
+            <h2>Available Checkpoints</h2>
+
+            <p>Select a checkpoint to view its departure times.</p>
+
+            <div id="routeResults">
+                <p class="placeholder">
+                    Your bus checkpoints will appear here.
+                </p>
+            </div>
+
         </section>
 
     </main>
@@ -52,6 +76,7 @@
         <a href="../index.html">Back to Main Page</a>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <script src="script.js"></script>
 
 </body>
