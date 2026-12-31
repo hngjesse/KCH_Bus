@@ -1,0 +1,9 @@
+# ============================
+# Output files (PDF, DVI, etc.)
+# ============================
+*.txt
+
+
+# VS Code / LaTeX Workshop
+.vscode/
+*.code-workspace

@@ -15,6 +15,7 @@ body {
 }
 
 header {
+    position: relative;
     background-color: #e83e8c;
     color: white;
     text-align: center;
@@ -27,6 +28,30 @@ header h1 {
 
 header p {
     margin: 0;
+}
+
+/* Back to Main Page Button */
+.back-button {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+
+    display: inline-block;
+    padding: 10px 16px;
+
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 6px;
+
+    transition: background-color 0.2s;
+}
+
+.back-button:hover {
+    background-color: rgba(255, 255, 255, 0.2);
 }
 
 main {

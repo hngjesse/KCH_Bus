@@ -1,79 +1,114 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Bus Checker</title>
+    <meta name="description"
+          content="KCH Bus - A public transport information platform for Kuching.">
+
+    <title>KCH Bus | Kuching Public Transport</title>
 
     <link rel="stylesheet" href="style.css">
-
-     <!-- Leaflet Map CSS -->
-    <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
 </head>
 
 <body>
 
-    <header>
-        <h1>Bus Checker</h1>
-        <p>Public Transport Monitoring System</p>
+    <header class="site-header">
+        <div class="header-content">
+            <a href="index.html" class="logo">KCH Bus</a>
+
+            <p class="header-subtitle">
+                Kuching Public Transportation
+            </p>
+        </div>
     </header>
 
     <main>
 
-        <section class="search-section">
-            <h2>Find Your Bus</h2>
+        <!-- INTRODUCTION -->
 
-            <input
-                type="text"
-                id="busSearch"
-                placeholder="Enter bus number or route..."
-            >
+        <section class="hero-section">
 
-            <button onclick="searchBus()">
-                Search
-            </button>
+            <p class="eyebrow">PUBLIC TRANSPORT INFORMATION</p>
+
+            <h1>Where would you like to go?</h1>
+
+            <p class="hero-description">
+                Select a bus service to explore its routes,
+                checkpoints and departure information.
+            </p>
+
         </section>
 
-        <section>
-            <h2>Bus Information</h2>
 
-            <div id="busResults">
-                <p>Enter a bus number to begin.</p>
+        <!-- BUS SERVICE SELECTION -->
+
+        <section class="services-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">BUS SERVICES</p>
+                    <h2>Choose Your Bus Service</h2>
+                </div>
+
+                <span class="service-count" id="serviceCount">
+                    Loading services...
+                </span>
             </div>
-        </section>
 
-        <!-- Bus Service Selection -->
-        <section class="bus-services">
-            <h2>Available Bus Services</h2>
+            <div class="services-grid" id="servicesGrid">
 
-            <a href="./pink_bus/index.html" class="bus-card">
-            <h3>Pink Bus</h3>
-            <p>Explore Pink Bus routes and information.</p>
-            <span>View Service →</span>
-            </a>
+                <!-- JavaScript will generate service cards here -->
+
+            </div>
 
         </section>
 
-         <!-- NEW: BUS ROUTE MAP -->
-        <section class="map-section">
-            <h2>KCH_Bus Route Map</h2>
-            <p>Explore bus stops and arrival times.</p>
 
-            <div id="map"></div>
+        <!-- INFORMATION -->
+
+        <section class="about-section">
+
+            <div class="about-content">
+
+                <p class="eyebrow">ABOUT THIS PROJECT</p>
+
+                <h2>About KCH Bus</h2>
+
+                <p>
+                    KCH Bus is an independent project aimed at making
+                    public transportation information in Kuching
+                    easier to access.
+                </p>
+
+                <p>
+                    More bus services and route information will be
+                    added as data becomes available.
+                </p>
+
+            </div>
+
         </section>
-
 
     </main>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <footer class="site-footer">
+
+        <p>KCH Bus | Kuching Public Transportation</p>
+
+        <p class="footer-note">
+            An independent public transport information project.
+        </p>
+
+    </footer>
+
 
     <script src="script.js"></script>
-    <script src="map.js"></script>
 
 </body>
+
 </html>

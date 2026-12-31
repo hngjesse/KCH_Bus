@@ -135,7 +135,7 @@ async function loadBusDataset(route, direction) {
 
     const filename = `${route}_bus_${direction}.csv`;
 
-    const filepath = `../data_set/${filename}`;
+    const filepath = `../data_set/pink_route/${filename}`;
 
     const request = (async () => {
 

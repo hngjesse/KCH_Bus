@@ -1,76 +1,134 @@
 
-// Temporary bus database
-const buses = [
+/* ========================================
+   1. BUS SERVICE INFORMATION
+======================================== */
+
+const busServices = [
+
     {
-        id: "BUS001",
-        route: "City Centre",
-        destination: "Central Terminal",
-        status: "Operating",
-        arrival: "10 minutes"
+        name: "Pink Bus",
+
+        description:
+            "Explore Pink Bus routes, checkpoints and departure times.",
+
+        status: "available",
+
+        link: "./pink_bus/index.html"
+
     },
+
     {
-        id: "BUS002",
-        route: "University",
-        destination: "University Campus",
-        status: "Delayed",
-        arrival: "25 minutes"
-    },
-    {
-        id: "BUS003",
-        route: "Airport",
-        destination: "Airport Terminal",
-        status: "Offline",
-        arrival: "N/A"
+        name: "Other Bus Services",
+
+        description:
+            "More bus services will be added as route and timetable data becomes available.",
+
+        status: "coming-soon",
+
+        link: null
+
     }
+
 ];
 
-// Search function
-function searchBus() {
 
-    const query = document
-        .getElementById("busSearch")
-        .value
-        .trim()
-        .toLowerCase();
+/* ========================================
+   2. GET HTML ELEMENTS
+======================================== */
 
-    const results = document
-        .getElementById("busResults");
+const servicesGrid = document.getElementById("servicesGrid");
 
-    const found = buses.filter(bus =>
-        bus.id.toLowerCase().includes(query) ||
-        bus.route.toLowerCase().includes(query) ||
-        bus.destination.toLowerCase().includes(query)
-    );
+const serviceCount = document.getElementById("serviceCount");
 
-    if (query === "") {
-        results.innerHTML = "<p>Please enter a search term.</p>";
-        return;
-    }
 
-    if (found.length === 0) {
-        results.innerHTML = "<p>No bus found.</p>";
-        return;
-    }
+/* ========================================
+   3. DISPLAY BUS SERVICES
+======================================== */
 
-    results.innerHTML = found.map(bus => `
-        <div class="bus-card">
+function displayBusServices() {
 
-            <h3>${bus.id}</h3>
+    // Clear existing content
+    servicesGrid.innerHTML = "";
 
-            <p>Route: ${bus.route}</p>
+    // Count available services
+    const availableCount = busServices.filter(
+        service => service.status === "available"
+    ).length;
 
-            <p>Destination: ${bus.destination}</p>
+    serviceCount.textContent =
+        `${availableCount} service available`;
 
-            <p>
-                Status:
-                <strong class="${bus.status.toLowerCase()}">
-                    ${bus.status}
-                </strong>
-            </p>
 
-            <p>Estimated Arrival: ${bus.arrival}</p>
+    // Generate each service card
+    busServices.forEach(service => {
 
-        </div>
-    `).join("");
+        const card = document.createElement(
+            service.link ? "a" : "div"
+        );
+
+        card.classList.add("bus-card");
+
+
+        // Available service
+        if (service.status === "available") {
+
+            card.classList.add("available");
+
+            card.href = service.link;
+
+            card.innerHTML = `
+
+                <span class="status-label status-available">
+                    Available
+                </span>
+
+                <h3>${service.name}</h3>
+
+                <p>${service.description}</p>
+
+                <span class="card-action">
+                    View Service →
+                </span>
+
+            `;
+
+        }
+
+
+        // Service not yet available
+        else {
+
+            card.classList.add("coming-soon");
+
+            card.innerHTML = `
+
+                <span class="status-label status-coming-soon">
+                    Coming Soon
+                </span>
+
+                <h3>${service.name}</h3>
+
+                <p>${service.description}</p>
+
+                <span class="card-action">
+                    Under Development
+                </span>
+
+            `;
+
+        }
+
+
+        // Add card to the webpage
+        servicesGrid.appendChild(card);
+
+    });
 
 }
+
+
+/* ========================================
+   4. INITIALISE HOMEPAGE
+======================================== */
+
+displayBusServices();
